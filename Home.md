@@ -1,1 +1,3 @@
-[[Executar comandos sql via nohup]]
+[[Oracle]]
+
+
