@@ -1,1 +1,2 @@
-[[Executar comandos sql via nohup]]
+- [[Executar comandos sql via nohup]]
+- [[Verificar grants e roles]]
