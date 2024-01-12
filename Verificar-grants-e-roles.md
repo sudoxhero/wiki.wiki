@@ -1,22 +1,13 @@
-# Verificar grants e roles
+# Visões para verificação de grants e roles.
 
-Para verificar quais roles tem usuário:
-```
-set linesize 9999
-col grantee format a40
-col granted_role format a30
+Basicamente as visões utilizadas são:
 
-select * from dba_role_privs where grantee = 'usuario';
-```
+- DBA_SYS_PRIVS : Privilégios de sistema concedidos a usuários e funções
+- DBA_TAB_PRIVS : Privilégios concedidos em objetos no banco de dados
+- DBA_ROLE_PRIVS : Privilégios em roles para usuários e roles
 
-# Para verificar quais privilégios tem objeto
-```
-set linesize 9999
-col grantee format a40
-col owner format a15
-col table_name format a50
-col grantor format a15
-col privilege format a30
 
-select * from dba_tab_privs where table_name = 'object_name';
-```
+# Referências
+- [DBA_SYS_PRIVS](https://docs.oracle.com/en/database/oracle/oracle-database/12.2/refrn/DBA_SYS_PRIVS.html#GUID-384E578D-6506-4419-B943-612A7CF3465F)
+- [DBA_TAB_PRIVS](https://docs.oracle.com/en/database/oracle/oracle-database/12.2/refrn/DBA_TAB_PRIVS.html#GUID-4AC57A96-FF55-4788-9301-AFED23AE3934)
+- [DBA_ROLE_PRIVS](https://docs.oracle.com/en/database/oracle/oracle-database/12.2/refrn/DBA_ROLE_PRIVS.html#GUID-9BE97833-92B5-4CCE-AAC1-16C094C1A530)
