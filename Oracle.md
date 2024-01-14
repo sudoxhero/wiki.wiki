@@ -1,2 +1,3 @@
 - [[Executar comandos sql via nohup]]
 - [[Verificar grants e roles]]
+- [[Verificar backups no RMAN]]
