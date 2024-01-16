@@ -1,15 +1,12 @@
 Abaixo algumas queries que podem ser executados no banco para ver o básico de saúde do ambiente.
+
+##Informação banco de dados
+
 ```
 -- Informação Banco de Dados
 set linesize 9999
 select d.name, i.instance_number, i.instance_name,i.host_name,OPEN_MODE,d.database_role,to_char(STARTUP_TIME,'dd-mm-yyyy hh24:mm:mi') STARTUP_TIME , VERSION
 from gv$database d, gv$instance i order by 2;
-
-set linesize 9999
-select d.name, i.instance_number, i.instance_name,i.host_name,OPEN_MODE,d.database_role
-from gv$database d, gv$instance i 
-group by d.name, i.instance_number, i.instance_name,i.host_name,OPEN_MODE,d.database_role
-order by 2;
 
 -- Database Size
 select round(sum(used.bytes) / 1024 / 1024  ) as DB_Size_MB
@@ -85,7 +82,7 @@ AND P2.NAME = 'hash_area_size';
 
 --Tablespace
 
-    select total.ts tablespace, DECODE(total.mb,null,'OFFLINE',dbat.status) status, total.mb total_mb,NVL(total.mb - free.mb,total.mb) used_mb, NVL(free.mb,0) free_mb, DECODE(total.mb,NULL,0,NVL(ROUND((total.mb - free.mb)/(total.mb)*100,2),100)) pct_used,CASE WHEN (total.mb IS NULL) THEN '['||RPAD(LPAD('OFFLINE',13,'-'),20,'-')||']' ELSE '['|| DECODE(free.mb, null,'XXXXXXXXXXXXXXXXXXXX',NVL(RPAD(LPAD('X',trunc((100-ROUND( (free.mb)/(total.mb) * 100, 2))/5),'X'),20,'-'),'--------------------'))||']' END as GRAPH from (select tablespace_name ts, sum(bytes)/1024/1024 mb
+select total.ts tablespace, DECODE(total.mb,null,'OFFLINE',dbat.status) status, total.mb total_mb,NVL(total.mb - free.mb,total.mb) used_mb, NVL(free.mb,0) free_mb, DECODE(total.mb,NULL,0,NVL(ROUND((total.mb - free.mb)/(total.mb)*100,2),100)) pct_used,CASE WHEN (total.mb IS NULL) THEN '['||RPAD(LPAD('OFFLINE',13,'-'),20,'-')||']' ELSE '['|| DECODE(free.mb, null,'XXXXXXXXXXXXXXXXXXXX',NVL(RPAD(LPAD('X',trunc((100-ROUND( (free.mb)/(total.mb) * 100, 2))/5),'X'),20,'-'),'--------------------'))||']' END as GRAPH from (select tablespace_name ts, sum(bytes)/1024/1024 mb
  from dba_data_files group by tablespace_name) total,(select tablespace_name ts, sum(bytes)/1024/1024 mb 
  from dba_free_space group by tablespace_name) free, dba_tablespaces dbat 
  where total.ts not in ('TEMP','TMP') AND total.ts=free.ts(+) and total.ts=dbat.tablespace_name 
@@ -116,6 +113,8 @@ from (select NAME,STATE,TOTAL_MB,(TOTAL_MB - FREE_MB) USED_MB,FREE_MB
          from V$ASM_DISKGROUP) a
 group by NAME,STATE,TOTAL_MB,USED_MB,FREE_MB
 ORDER BY 7;
+
+
 
 --DataGuard GAP
 
@@ -189,35 +188,56 @@ from gv$sql where last_active_time>sysdate-1/24
 and executions <> 0 
 and rownum < 20 order by elapsed_time/executions desc;
 
---Backup Detail
+-- Check Backup
+set linesize 9999
+col backup_size format a50
+SELECT INPUT_TYPE BACKUP_TYPE, STATUS, TO_CHAR(START_TIME,'dd/mm/yyyy hh24:mi:ss') as START_TIME, 
+TO_CHAR(END_TIME,'dd/mm/yyyy hh24:mi:ss') as END_TIME, TRUNC((ELAPSED_SECONDS/60),2) ELAPSED_TIME, 
+OUTPUT_BYTES_DISPLAY BACKUP_SIZE, OUTPUT_DEVICE_TYPE OUTPUT_DEVICE FROM V$RMAN_BACKUP_JOB_DETAILS 
+where start_time > SYSDATE -7 and INPUT_TYPE != 'ARCHIVELOG' ORDER BY END_TIME DESC ;
+ 
+-- Check Backup ARC
+ 
+SELECT INPUT_TYPE BACKUP_TYPE, STATUS STATUS, TO_CHAR(START_TIME,'dd/mm/yyyy hh24:mi:ss') as START_TIME, 
+TO_CHAR(END_TIME,'dd/mm/yyyy hh24:mi:ss') as END_TIME, TRUNC((ELAPSED_SECONDS/60),2) ELAPSED_TIME, 
+OUTPUT_BYTES_DISPLAY BACKUP_SIZE, OUTPUT_DEVICE_TYPE OUTPUT_DEVICE FROM V$RMAN_BACKUP_JOB_DETAILS 
+where start_time > SYSDATE -1 and INPUT_TYPE = 'ARCHIVELOG' ORDER BY END_TIME  DESC;
 
-   SELECT
-INPUT_TYPE BACKUP_TYPE,
-STATUS,
-TO_CHAR(START_TIME,'dd/mm/yyyy hh24:mi:ss') as START_TIME,
-TO_CHAR(END_TIME,'dd/mm/yyyy hh24:mi:ss') as END_TIME,
-TRUNC((ELAPSED_SECONDS/60),2) ELAPSED_TIME,
-OUTPUT_BYTES_DISPLAY BACKUP_SIZE,
-OUTPUT_DEVICE_TYPE OUTPUT_DEVICE
-FROM V$RMAN_BACKUP_JOB_DETAILS
-where start_time > SYSDATE -30
-and INPUT_TYPE != 'ARCHIVELOG'
-ORDER BY END_TIME ;
+-- Check FRA
+col name format a10
+SELECT  
+NAME
+,FLOOR (space_limit/1024/1024) Size_MB
+,CEIL (space_used/1024/1024) Used_MB
+,ROUND((space_used/space_limit)*100,2) pct_used
+,'['||DECODE((space_limit-space_used),0,'XXXXXXXXXXXXXXXXXXXX', NVL(RPAD(LPAD('X',(TRUNC(ROUND((space_used/space_limit)*100,2)/5)),'X'),20,'-'),'--------------------'))||']' GRAPH
+FROM    v$recovery_file_dest;
 
---Backup Archive Detail
+-- Check Alert Log
+ALTER SESSION SET NLS_DATE_FORMAT = 'DD/MM/YY HH24:MI:SS';
 
-SELECT
-INPUT_TYPE aBACKUP_TYPE,
-STATUS aSTATUS,
-TO_CHAR(START_TIME,'dd/mm/yyyy hh24:mi:ss') as aSTART_TIME,
-TO_CHAR(END_TIME,'dd/mm/yyyy hh24:mi:ss') as aEND_TIME,
-TRUNC((ELAPSED_SECONDS/60),2) aELAPSED_TIME,
-OUTPUT_BYTES_DISPLAY aBACKUP_SIZE,
-OUTPUT_DEVICE_TYPE aOUTPUT_DEVICE
-FROM V$RMAN_BACKUP_JOB_DETAILS
-where start_time > SYSDATE -30
-and INPUT_TYPE = 'ARCHIVELOG'
-ORDER BY END_TIME ;
+set linesize 9999
+col originating_timestamp format a18
+col host_id format a40
+col host_address format a15
+col message_text format a150
+
+select 
+to_char(dae.originating_timestamp, 'DD/MM/YY HH24:MI:SS') as originating_timestamp,
+i.instance_name,
+dae.host_id,
+dae.host_address,
+case dae.message_type when 1 then 'UNKNOWN' when 2 then 'INCIDENT_ERROR' when 3 then 'ERROR' when 4 then 'WARNING' when 5 then 'NOTIFICATION' when 6 then 'TRACE' end as message_type, 
+case dae.message_level when 1 then 'CRITICAL' when 2 then 'SEVERE' when 8 then 'IMPORTANT' when 16 then 'NORMAL' end as message_level, 
+dae.message_text 
+from v$diag_alert_ext dae, v$instance i
+where dae.message_text like '%ORA-%'
+and dae.originating_timestamp >= sysdate-1
+order by 1 desc;
+
+
+
+
 
 -- sessoes ativas
 COLUMN username FORMAT A10
