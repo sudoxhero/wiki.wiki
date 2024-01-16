@@ -2,7 +2,7 @@ Abaixo algumas queries que podem ser executados no banco para ver o básico de s
 ```
 -- Informação Banco de Dados
 set linesize 9999
-select d.name, i.instance_number, i.instance_name,i.host_name,OPEN_MODE,d.database_role,to_char(STARTUP_TIME,'dd-mm-yyy hh24:mm:mi') STARTUP_TIME , VERSION
+select d.name, i.instance_number, i.instance_name,i.host_name,OPEN_MODE,d.database_role,to_char(STARTUP_TIME,'dd-mm-yyyy hh24:mm:mi') STARTUP_TIME , VERSION
 from gv$database d, gv$instance i order by 2;
 
 set linesize 9999
